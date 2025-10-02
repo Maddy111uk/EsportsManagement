@@ -1,6 +1,6 @@
 import './App.css'
 
-const navigationItems: Array<{ label: string; icon: JSX.Element; active?: boolean }> = [
+const navigationItems = [
   {
     label: 'Dashboard',
     icon: (
