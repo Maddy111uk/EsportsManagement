@@ -291,10 +291,15 @@ function App() {
             </div>
             <form className="match-form">
               <div className="scoreboard-inputs">
-                {matchDetail.teams.map((team) => (
+                {matchDetail.teams.map((team, index) => (
                   <label key={team} className="score-input">
                     <span className="score-label">{team}</span>
-                    <input type="number" min="0" defaultValue="13" className="score-field" />
+                    <input
+                      type="number"
+                      min="0"
+                      defaultValue={matchDetail.scores[index]}
+                      className="score-field"
+                    />
                   </label>
                 ))}
               </div>
