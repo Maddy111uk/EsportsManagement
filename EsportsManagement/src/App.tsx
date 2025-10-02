@@ -10,6 +10,26 @@ type Team = {
   players: string[]
 }
 
+type ScheduledMatch = {
+  id: string
+  stage: string
+  date: string
+  teams: [string, string]
+  venue: string
+}
+
+type StandingRow = {
+  rank: number
+  team: string
+  points: number
+  matchesPlayed: number
+  wins: number
+  losses: number
+  differential: string
+}
+
+type BracketType = 'group-stage' | 'double-elimination'
+
 const navigationItems = [
   {
     label: 'Dashboard',
@@ -54,30 +74,6 @@ const navigationItems = [
   },
 ]
 
-const schedule = [
-  {
-    id: 'match-01',
-    stage: 'Upper Final',
-    date: 'Jun 21, 17:00 UTC',
-    teams: ['Fnatic', 'Paper Rex'],
-    venue: 'Arena Reykjavík',
-  },
-  {
-    id: 'match-02',
-    stage: 'Lower Final',
-    date: 'Jun 22, 19:30 UTC',
-    teams: ['Sentinels', 'T1'],
-    venue: 'Arena Reykjavík',
-  },
-  {
-    id: 'match-03',
-    stage: 'Grand Final',
-    date: 'Jun 24, 20:00 UTC',
-    teams: ['Winner Upper', 'Winner Lower'],
-    venue: 'Arena Reykjavík',
-  },
-]
-
 const matchDetail = {
   stage: 'Upper Final',
   map: 'Sunset',
@@ -90,61 +86,76 @@ const matchDetail = {
   },
 }
 
-const bracketRounds = [
+const groupStageTemplate = [
   {
-    title: 'Quarterfinals',
-    matches: [
-      {
-        id: 'qf-1',
-        teams: ['Fnatic', 'DRX'],
-        scores: [2, 0],
-        winner: 'Fnatic',
-      },
-      {
-        id: 'qf-2',
-        teams: ['Sentinels', 'LOUD'],
-        scores: [2, 1],
-        winner: 'Sentinels',
-      },
-    ],
+    id: 'group-alpha',
+    name: 'Group Alpha',
+    slots: ['Awaiting assignment', 'Awaiting assignment', 'Awaiting assignment', 'Awaiting assignment'],
   },
   {
-    title: 'Semifinals',
-    matches: [
-      {
-        id: 'sf-1',
-        teams: ['Fnatic', 'Paper Rex'],
-        scores: [2, 1],
-        winner: 'Fnatic',
-      },
-      {
-        id: 'sf-2',
-        teams: ['Sentinels', 'T1'],
-        scores: [0, 2],
-        winner: 'T1',
-      },
-    ],
+    id: 'group-beta',
+    name: 'Group Beta',
+    slots: ['Awaiting assignment', 'Awaiting assignment', 'Awaiting assignment', 'Awaiting assignment'],
   },
   {
-    title: 'Finals',
-    matches: [
-      {
-        id: 'gf',
-        teams: ['Fnatic', 'T1'],
-        scores: [3, 1],
-        winner: 'Fnatic',
-      },
-    ],
+    id: 'group-gamma',
+    name: 'Group Gamma',
+    slots: ['Awaiting assignment', 'Awaiting assignment', 'Awaiting assignment', 'Awaiting assignment'],
   },
 ]
 
-const leagueStandings = [
-  { rank: 1, team: 'Fnatic', points: 24, matchesPlayed: 12, wins: 10, losses: 2, differential: '+45' },
-  { rank: 2, team: 'Sentinels', points: 21, matchesPlayed: 12, wins: 9, losses: 3, differential: '+32' },
-  { rank: 3, team: 'Paper Rex', points: 18, matchesPlayed: 12, wins: 8, losses: 4, differential: '+18' },
-  { rank: 4, team: 'T1', points: 15, matchesPlayed: 12, wins: 7, losses: 5, differential: '+12' },
-  { rank: 5, team: 'LOUD', points: 12, matchesPlayed: 12, wins: 6, losses: 6, differential: '+5' },
-  { rank: 6, team: 'DRX', points: 9, matchesPlayed: 12, wins: 4, losses: 8, differential: '-7' },
+const doubleEliminationTemplate = [
+  {
+    id: 'winners',
+    title: 'Winners Bracket',
+    rounds: [
+      {
+        id: 'wb-r1',
+        title: 'Round 1',
+        matches: [
+          { id: 'wb-r1-m1', seeds: ['Upper Slot 1', 'Upper Slot 2'] },
+          { id: 'wb-r1-m2', seeds: ['Upper Slot 3', 'Upper Slot 4'] },
+        ],
+      },
+      {
+        id: 'wb-r2',
+        title: 'Semifinals',
+        matches: [{ id: 'wb-r2-m1', seeds: ['Winner R1 Match 1', 'Winner R1 Match 2'] }],
+      },
+    ],
+  },
+  {
+    id: 'losers',
+    title: 'Losers Bracket',
+    rounds: [
+      {
+        id: 'lb-open',
+        title: 'Opening',
+        matches: [{ id: 'lb-open-m1', seeds: ['Lower Slot 1', 'Lower Slot 2'] }],
+      },
+      {
+        id: 'lb-quarter',
+        title: 'Quarterfinals',
+        matches: [{ id: 'lb-quarter-m1', seeds: ['Loser WB R1 Match 1', 'Loser WB R1 Match 2'] }],
+      },
+      {
+        id: 'lb-final',
+        title: 'Final',
+        matches: [{ id: 'lb-final-m1', seeds: ['Loser WB Semifinal', 'Winner LB Quarterfinal'] }],
+      },
+    ],
+  },
+  {
+    id: 'grand-final',
+    title: 'Grand Final',
+    rounds: [
+      {
+        id: 'gf',
+        title: 'Championship',
+        matches: [{ id: 'gf-m1', seeds: ['Winners Champion', 'Losers Champion'] }],
+      },
+    ],
+  },
 ]
 
 let teamCounter = 0
@@ -162,6 +173,9 @@ const createBlankTeam = (): Team => {
 
 function App() {
   const [teams, setTeams] = useState<Team[]>([])
+  const [schedule] = useState<ScheduledMatch[]>([])
+  const [standings] = useState<StandingRow[]>([])
+  const [bracketType, setBracketType] = useState<BracketType>('group-stage')
 
   const registeredPlayers = useMemo(
     () => teams.reduce((total, team) => total + team.players.filter(Boolean).length, 0),
@@ -174,7 +188,7 @@ function App() {
       { label: 'Scheduled Matches', value: schedule.length.toString(), accent: 'secondary' },
       { label: 'Registered Players', value: registeredPlayers.toString(), accent: 'tertiary' },
     ],
-    [registeredPlayers, teams.length],
+    [registeredPlayers, schedule.length, teams.length],
   )
 
   const handleAddTeam = () => {
@@ -194,6 +208,62 @@ function App() {
       ...team,
       players: team.players.map((player, index) => (index === slotIndex ? value : player)),
     }))
+  }
+
+  const renderBracketContent = () => {
+    if (bracketType === 'group-stage') {
+      return (
+        <div className="bracket-grid group-stage-grid">
+          {groupStageTemplate.map((group) => (
+            <article key={group.id} className="group-stage-card">
+              <header className="group-stage-header">
+                <h4 className="group-stage-title">{group.name}</h4>
+                <span className="group-stage-badge">Group Stage</span>
+              </header>
+              <ul className="group-slot-list">
+                {group.slots.map((slot, index) => (
+                  <li key={`${group.id}-slot-${index}`} className="group-slot-item">
+                    <span className="slot-index">Slot {index + 1}</span>
+                    <span className="slot-label">{slot}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      )
+    }
+
+    return (
+      <div className="bracket-grid double-elimination-grid">
+        {doubleEliminationTemplate.map((section) => (
+          <section key={section.id} className="double-section">
+            <header className="double-section-header">
+              <h4 className="double-section-title">{section.title}</h4>
+              <span className="double-section-badge">Double Elim</span>
+            </header>
+            <div className="double-round-list">
+              {section.rounds.map((round) => (
+                <article key={round.id} className="double-round-card">
+                  <h5 className="double-round-title">{round.title}</h5>
+                  <div className="placeholder-match-list">
+                    {round.matches.map((match) => (
+                      <div key={match.id} className="bracket-placeholder-match">
+                        {match.seeds.map((seed) => (
+                          <div key={`${match.id}-${seed}`} className="bracket-placeholder-seed">
+                            <span className="seed-label">{seed}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )
   }
 
   return (
@@ -246,9 +316,9 @@ function App() {
             </div>
             <div className="team-card-grid">
               {teams.length === 0 && (
-                <div className="team-empty-state">
-                  <p>No teams registered yet.</p>
-                  <p>Add your first Valorant roster to begin tracking.</p>
+                <div className="empty-state-panel">
+                  <p className="empty-state-title">No teams registered</p>
+                  <p className="empty-state-body">Add your first Valorant roster to begin tracking.</p>
                 </div>
               )}
               {teams.map((team) => (
@@ -257,7 +327,9 @@ function App() {
                     <div className="logo-placeholder">
                       <input
                         value={team.abbreviation}
-                        onChange={(event) => handleTeamFieldChange(team.id, 'abbreviation', event.target.value.toUpperCase())}
+                        onChange={(event) =>
+                          handleTeamFieldChange(team.id, 'abbreviation', event.target.value.toUpperCase())
+                        }
                         placeholder="TAG"
                         aria-label="Team abbreviation"
                         maxLength={4}
@@ -317,6 +389,12 @@ function App() {
               <p className="section-description">Sync broadcast schedules and venue details</p>
             </div>
             <div className="schedule-list">
+              {schedule.length === 0 && (
+                <div className="empty-state-panel">
+                  <p className="empty-state-title">No matches scheduled</p>
+                  <p className="empty-state-body">Create fixtures after confirming bracket assignments.</p>
+                </div>
+              )}
               {schedule.map((match) => (
                 <article key={match.id} className="schedule-item">
                   <div className="schedule-header">
@@ -397,32 +475,26 @@ function App() {
           <section className="section-card bracket-card" aria-labelledby="bracket-title">
             <div className="section-heading">
               <h3 id="bracket-title" className="section-title">
-                Elimination Bracket
+                Tournament Blueprint
               </h3>
-              <p className="section-description">Track progression with illuminated paths</p>
+              <p className="section-description">Choose your format and populate matchups</p>
             </div>
-            <div className="bracket-grid">
-              {bracketRounds.map((round) => (
-                <div key={round.title} className="bracket-round">
-                  <h4 className="bracket-round-title">{round.title}</h4>
-                  {round.matches.map((match) => (
-                    <div key={match.id} className="bracket-match">
-                      {match.teams.map((team, index) => (
-                        <div
-                          key={team}
-                          className={`bracket-team${match.winner === team ? ' is-advancing' : ''}`}
-                        >
-                          <span className="bracket-team-name">{team}</span>
-                          {match.scores && (
-                            <span className="bracket-team-score">{match.scores[index]}</span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              ))}
+            <div className="bracket-toolbar">
+              <label htmlFor="bracket-type" className="bracket-select-label">
+                Bracket Mode
+              </label>
+              <div className="bracket-select">
+                <select
+                  id="bracket-type"
+                  value={bracketType}
+                  onChange={(event) => setBracketType(event.target.value as BracketType)}
+                >
+                  <option value="group-stage">Group Stage</option>
+                  <option value="double-elimination">Double Elimination</option>
+                </select>
+              </div>
             </div>
+            {renderBracketContent()}
           </section>
 
           <section className="section-card standings-card" aria-labelledby="standings-title">
@@ -432,34 +504,41 @@ function App() {
               </h3>
               <p className="section-description">Auto-calculated performance rankings</p>
             </div>
-            <div className="table-wrapper">
-              <table className="standings-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Rank</th>
-                    <th scope="col">Team</th>
-                    <th scope="col">Pts</th>
-                    <th scope="col">MP</th>
-                    <th scope="col">W</th>
-                    <th scope="col">L</th>
-                    <th scope="col">RD</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leagueStandings.map((row) => (
-                    <tr key={row.team}>
-                      <td>{row.rank}</td>
-                      <td>{row.team}</td>
-                      <td>{row.points}</td>
-                      <td>{row.matchesPlayed}</td>
-                      <td>{row.wins}</td>
-                      <td>{row.losses}</td>
-                      <td>{row.differential}</td>
+            {standings.length === 0 ? (
+              <div className="empty-state-panel">
+                <p className="empty-state-title">Standings unavailable</p>
+                <p className="empty-state-body">Scores will populate after the first match week.</p>
+              </div>
+            ) : (
+              <div className="table-wrapper">
+                <table className="standings-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Rank</th>
+                      <th scope="col">Team</th>
+                      <th scope="col">Pts</th>
+                      <th scope="col">MP</th>
+                      <th scope="col">W</th>
+                      <th scope="col">L</th>
+                      <th scope="col">RD</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {standings.map((row) => (
+                      <tr key={row.team}>
+                        <td>{row.rank}</td>
+                        <td>{row.team}</td>
+                        <td>{row.points}</td>
+                        <td>{row.matchesPlayed}</td>
+                        <td>{row.wins}</td>
+                        <td>{row.losses}</td>
+                        <td>{row.differential}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       </main>
