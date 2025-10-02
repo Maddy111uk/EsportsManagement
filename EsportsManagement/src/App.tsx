@@ -1,4 +1,14 @@
+import { useMemo, useState } from 'react'
 import './App.css'
+
+type Team = {
+  id: string
+  name: string
+  abbreviation: string
+  region: string
+  seed: string
+  players: string[]
+}
 
 const navigationItems = [
   {
@@ -41,30 +51,6 @@ const navigationItems = [
         <path d="M5 21v-8h4v8zm5 0V3h4v18zm5 0v-11h4v11z" />
       </svg>
     ),
-  },
-]
-
-const teams = [
-  {
-    name: 'Fnatic',
-    abbreviation: 'FNC',
-    seed: 1,
-    region: 'EMEA',
-    players: ['Derke', 'Boaster', 'Leo', 'Alfajer', 'Chronicle'],
-  },
-  {
-    name: 'Sentinels',
-    abbreviation: 'SEN',
-    seed: 2,
-    region: 'Americas',
-    players: ['TenZ', 'Zekken', 'Johnqt', 'Sacy', 'Zellsis'],
-  },
-  {
-    name: 'Paper Rex',
-    abbreviation: 'PRX',
-    seed: 3,
-    region: 'Pacific',
-    players: ['f0rsakeN', 'd4v41', 'mindfreak', 'something', 'Jinggg'],
   },
 ]
 
@@ -161,13 +147,55 @@ const leagueStandings = [
   { rank: 6, team: 'DRX', points: 9, matchesPlayed: 12, wins: 4, losses: 8, differential: '-7' },
 ]
 
-const headerStats = [
-  { label: 'Active Teams', value: '12', accent: 'primary' },
-  { label: 'Scheduled Matches', value: '8', accent: 'secondary' },
-  { label: 'Agents Drafted', value: '74', accent: 'tertiary' },
-]
+let teamCounter = 0
+const createBlankTeam = (): Team => {
+  teamCounter += 1
+  return {
+    id: `team-${teamCounter}`,
+    name: '',
+    abbreviation: '',
+    region: '',
+    seed: '',
+    players: Array.from({ length: 5 }, () => ''),
+  }
+}
 
 function App() {
+  const [teams, setTeams] = useState<Team[]>([])
+
+  const registeredPlayers = useMemo(
+    () => teams.reduce((total, team) => total + team.players.filter(Boolean).length, 0),
+    [teams],
+  )
+
+  const headerStats = useMemo(
+    () => [
+      { label: 'Active Teams', value: teams.length.toString(), accent: 'primary' },
+      { label: 'Scheduled Matches', value: schedule.length.toString(), accent: 'secondary' },
+      { label: 'Registered Players', value: registeredPlayers.toString(), accent: 'tertiary' },
+    ],
+    [registeredPlayers, teams.length],
+  )
+
+  const handleAddTeam = () => {
+    setTeams((prev) => [...prev, createBlankTeam()])
+  }
+
+  const updateTeam = (teamId: string, updater: (team: Team) => Team) => {
+    setTeams((prev) => prev.map((team) => (team.id === teamId ? updater(team) : team)))
+  }
+
+  const handleTeamFieldChange = (teamId: string, field: 'name' | 'abbreviation' | 'region' | 'seed', value: string) => {
+    updateTeam(teamId, (team) => ({ ...team, [field]: value }))
+  }
+
+  const handlePlayerChange = (teamId: string, slotIndex: number, value: string) => {
+    updateTeam(teamId, (team) => ({
+      ...team,
+      players: team.players.map((player, index) => (index === slotIndex ? value : player)),
+    }))
+  }
+
   return (
     <div className="dashboard-shell">
       <aside className="sidebar">
@@ -217,37 +245,66 @@ function App() {
               <p className="section-description">Manage active squads and in-game leaders</p>
             </div>
             <div className="team-card-grid">
+              {teams.length === 0 && (
+                <div className="team-empty-state">
+                  <p>No teams registered yet.</p>
+                  <p>Add your first Valorant roster to begin tracking.</p>
+                </div>
+              )}
               {teams.map((team) => (
-                <article key={team.name} className="team-card">
+                <article key={team.id} className="team-card">
                   <div className="team-card-header">
-                    <div className="logo-placeholder" aria-label={`Logo placeholder for ${team.name}`}>
-                      <span>{team.abbreviation}</span>
+                    <div className="logo-placeholder">
+                      <input
+                        value={team.abbreviation}
+                        onChange={(event) => handleTeamFieldChange(team.id, 'abbreviation', event.target.value.toUpperCase())}
+                        placeholder="TAG"
+                        aria-label="Team abbreviation"
+                        maxLength={4}
+                        className="abbreviation-input"
+                      />
                     </div>
                     <input
                       className="team-name-input"
-                      defaultValue={team.name}
-                      aria-label={`Team name for ${team.name}`}
+                      value={team.name}
+                      onChange={(event) => handleTeamFieldChange(team.id, 'name', event.target.value)}
+                      placeholder="Enter team name"
+                      aria-label="Team name"
                     />
                   </div>
                   <ul className="player-grid">
-                    {team.players.map((player) => (
-                      <li key={player} className="player-item">
+                    {team.players.map((player, index) => (
+                      <li key={`${team.id}-player-${index}`} className="player-item">
                         <input
                           className="player-input"
-                          defaultValue={player}
-                          aria-label={`Player slot for ${team.name}`}
+                          value={player}
+                          onChange={(event) => handlePlayerChange(team.id, index, event.target.value)}
+                          placeholder={`Player ${index + 1}`}
+                          aria-label={`Player slot ${index + 1}`}
                         />
                       </li>
                     ))}
                   </ul>
                   <div className="team-metadata">
-                    <span className="region-tag">{team.region}</span>
-                    <span className="seed-tag">Seed {team.seed}</span>
+                    <input
+                      className="metadata-input"
+                      value={team.region}
+                      onChange={(event) => handleTeamFieldChange(team.id, 'region', event.target.value)}
+                      placeholder="Region"
+                      aria-label="Team region"
+                    />
+                    <input
+                      className="metadata-input"
+                      value={team.seed}
+                      onChange={(event) => handleTeamFieldChange(team.id, 'seed', event.target.value)}
+                      placeholder="Seed"
+                      aria-label="Team seed"
+                    />
                   </div>
                 </article>
               ))}
             </div>
-            <button type="button" className="accent-button">
+            <button type="button" className="accent-button" onClick={handleAddTeam}>
               Add New Team
             </button>
           </section>
