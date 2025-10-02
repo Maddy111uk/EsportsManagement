@@ -97,6 +97,7 @@ const matchDetail = {
   map: 'Sunset',
   startTime: 'Jun 21, 17:00 UTC',
   teams: ['Fnatic', 'Paper Rex'],
+  scores: [13, 10],
   agents: {
     fnatic: ['Jett', 'Skye', 'Omen', 'Viper', 'Cypher'],
     paperRex: ['Raze', 'Fade', 'Brimstone', 'Killjoy', 'Harbor'],
